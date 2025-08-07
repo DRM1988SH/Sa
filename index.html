@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الذبائح وسجلات المتعاملين</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-color: #8B4513;
+            --secondary-color: #A0522D;
+            --light-color: #F5DEB3;
+            --dark-color: #5D4037;
+            --text-light: #FFFFFF;
+            --text-dark: #333333;
+            --success-color: #4CAF50;
+            --warning-color: #FFC107;
+            --danger-color: #F44336;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+
+        /* شاشات التطبيق */
+        .screen {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* شاشة الترحيب */
+        #welcome-screen {
+            background-color: var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .welcome-content {
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+
+        .welcome-content img {
+            max-width: 300px;
+            border-radius: 50%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* شاشة تسجيل الدخول */
+        #login-screen {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .login-container h2 {
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 18px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            transition: all 0.3s;
+            width: 100%;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* شاشة لوحة التحكم */
+        #dashboard-screen {
+            background-color: #f0f0f0;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 20px;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dashboard-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-info i {
+            font-size: 24px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .dashboard-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            background: linear-gradient(to bottom, white, var(--light-color));
+        }
+
+        .dashboard-card i {
+            font-size: 50px;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        .dashboard-card h3 {
+            color: var(--primary-color);
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        /* شاشة إدخال البيانات */
+        #data-entry-screen {
+            background-color: #f8f8f8;
+        }
+
+        .screen-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .screen-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            flex: 1 1 300px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: var(--text-dark);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+
+        /* شاشات التقارير */
+        .report-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .date-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .date-filter .form-group {
+            flex: 1 1 200px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        .summary-row {
+            font-weight: bold;
+            background-color: var(--light-color);
+        }
+
+        /* شاشة الإعدادات */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .settings-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .settings-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--light-color);
+        }
+
+        .user-list, .location-list, .animal-list, .cut-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .list-actions i {
+            cursor: pointer;
+            font-size: 18px;
+            color: #666;
+            transition: color 0.3s;
+        }
+
+        .list-actions i:hover {
+            color: var(--primary-color);
+        }
+
+        /* الفاتورة والاستيكر */
+        .invoice-container, .sticker-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            max-width: 800px;
+            margin: 20px auto;
+            display: none;
+        }
+
+        .invoice-header, .sticker-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .invoice-header h2, .sticker-header h2 {
+            color: var(--primary-color);
+            font-size: 28px;
+        }
+
+        .invoice-details, .sticker-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+        }
+
+        .invoice-table th, .invoice-table td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        .invoice-table th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .invoice-footer, .sticker-footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px dashed #ddd;
+            font-style: italic;
+            color: #666;
+        }
+
+        .sticker-content {
+            border: 3px solid var(--primary-color);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .sticker-content table {
+            width: 100%;
+            margin: 20px 0;
+            border: 2px solid var(--dark-color);
+        }
+
+        .sticker-content th, .sticker-content td {
+            padding: 10px;
+            border: 2px solid var(--dark-color);
+            font-weight: bold;
+        }
+
+        .sticker-content th {
+            background-color: var(--light-color);
+        }
+
+        /* التنقل */
+        .navigation {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        /* الرسوم المتحركة */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* التكيف مع الأجهزة المحمولة */
+        @media (max-width: 768px) {
+            .login-container {
+                padding: 25px;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-container {
+                padding: 20px;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .invoice-container, .sticker-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة الترحيب -->
+    <div id="welcome-screen" class="screen active">
+        <div class="welcome-content">
+            <img src="https://cdn.pixabay.com/photo/2017/09/28/20/11/sheep-2796385_960_720.png" alt="صورة خروف">
+        </div>
+    </div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="login-screen" class="screen">
+        <div class="login-container">
+            <h2>تسجيل الدخول</h2>
+            <div class="form-group">
+                <label for="employee-id">الرقم الوظيفي</label>
+                <input type="text" id="employee-id" placeholder="أدخل الرقم الوظيفي">
+            </div>
+            <div class="form-group">
+                <label for="employee-name">اسم المستخدم</label>
+                <input type="text" id="employee-name" placeholder="أدخل اسم المستخدم">
+            </div>
+            <button id="login-btn" class="btn">تسجيل الدخول</button>
+        </div>
+    </div>
+
+    <!-- شاشة لوحة التحكم -->
+    <div id="dashboard-screen" class="screen">
+        <div class="dashboard-header">
+            <h1>لوحة تحكم نظام الذبائح</h1>
+            <div class="user-info">
+                <i class="fas fa-user"></i>
+                <span>مسيب علي - مدير النظام</span>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="dashboard-card" data-screen="data-entry-screen">
+                <i class="fas fa-database"></i>
+                <h3>ادخال البيانات</h3>
+            </div>
+            <div class="dashboard-card" data-screen="customer-report-screen">
+                <i class="fas fa-users"></i>
+                <h3>تقرير المتعاملين</h3>
+            </div>
+            <div class="dashboard-card" data-screen="financial-report-screen">
+                <i class="fas fa-chart-line"></i>
+                <h3>التقرير المالي</h3>
+            </div>
+            <div class="dashboard-card" data-screen="settings-screen">
+                <i class="fas fa-cog"></i>
+                <h3>إعدادات النظام</h3>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button id="logout-btn" class="btn btn-secondary">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+
+    <!-- شاشة إدخال البيانات -->
+    <div id="data-entry-screen" class="screen">
+        <div class="screen-header">
+            <h2><i class="fas fa-database"></i> نظام إدارة الذبائح وسجلات المتعاملين</h2>
+            <div>
+                <span id="current-date"></span>
+                <i class="fas fa-clock" style="margin-right: 10px;"></i>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="location">الموقع</label>
+                    <select id="location">
+                        <option value="">اختر الموقع</option>
+                        <option value="zaid">مسلخ مدينة زايد</option>
+                        <option value="liwa">مسلخ مدينة ليوا</option>
+                        <option value="marfa">مسلخ مدينة المرفأ</option>
+                        <option value="ghayathi">مسلخ مدينة غياثي</option>
+                        <option value="sila">مسلخ مدينة السلع</option>
+                        <option value="dalma">مسلخ مدينة دلما</option>
+                        <option value="mobile1">المسلخ المتنقل 1</option>
+                        <option value="mobile2">المسلخ المتنقل 2</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="phone">رقم التلفون</label>
+                    <input type="tel" id="phone" placeholder="أدخل رقم التلفون">
+                </div>
+                <div class="form-group">
+                    <label for="customer-name">اسم المتعامل</label>
+                    <input type="text" id="customer-name" placeholder="اسم المتعامل">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="invoice-number">رقم الفاتورة</label>
+                    <input type="text" id="invoice-number" readonly value="GHSH-00001">
+                </div>
+                <div class="form-group">
+                    <label for="sticker-number">رقم الاستيكر</label>
+                    <select id="sticker-number">
+                        <!-- سيتم تعبئته بالجافاسكريبت -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="animal-number">رقم الذبيحة</label>
+                    <select id="animal-number">
+                        <!-- سيتم تعبئته بالجافاسكريبت -->
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="animal-type">نوع الذبيحة</label>
+                    <select id="animal-type">
+                        <option value="">اختر نوع الذبيحة</option>
+                        <option value="sheep">خروف</option>
+                        <option value="goat">ماعز</option>
+                        <option value="calf">عجل صغير</option>
+                        <option value="cow">بقر كبير</option>
+                        <option value="young-camel">حوار صغير</option>
+                        <option value="camel">جمل كبير</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="cut-type">نوع التقطيع</label>
+                    <select id="cut-type">
+                        <option value="">اختر نوع التقطيع</option>
+                        <option value="full">كامل</option>
+                        <option value="fridge">ثلاجة</option>
+                        <option value="party">عزيمة</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="quantity">عدد الذبائح</label>
+                    <input type="number" id="quantity" min="1" value="1">
+                </div>
+                <div class="form-group">
+                    <label for="price">السعر (درهم)</label>
+                    <input type="number" id="price" min="0" step="0.01" value="250">
+                </div>
+                <div class="form-group">
+                    <label for="total">الإجمالي (درهم)</label>
+                    <input type="text" id="total" readonly value="250">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>طريقة الدفع</label>
+                    <div style="display: flex; gap: 15px;">
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="radio" name="payment" value="cash" checked> كاش
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="radio" name="payment" value="card"> بطاقة
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>الملحقات</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" name="extras" value="tripe"> كرش مصران
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" name="extras" value="legs"> كوارع
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button id="add-animal-btn" class="btn btn-success">
+                    <i class="fas fa-plus"></i> إضافة ذبيحة
+                </button>
+                <button id="print-invoice-btn" class="btn btn-warning">
+                    <i class="fas fa-print"></i> طباعة فاتورة
+                </button>
+                <button id="print-sticker-btn" class="btn btn-warning">
+                    <i class="fas fa-tag"></i> طباعة بطاقة غذائية
+                </button>
+                <button id="customer-report-btn" class="btn">
+                    <i class="fas fa-users"></i> تقرير المتعاملين
+                </button>
+                <button id="back-to-dashboard" class="btn btn-secondary">
+                    <i class="fas fa-home"></i> العودة للرئيسية
+                </button>
+            </div>
+        </div>
+
+        <!-- نموذج الفاتورة (مخفي للطباعة) -->
+        <div id="invoice-template" class="invoice-container">
+            <div class="invoice-header">
+                <h2>مسالخ منطقة الظفرة</h2>
+                <h3 id="invoice-location">مسلخ مدينة غياثي</h3>
+                <p>فاتورة ذبيح</p>
+                <p id="invoice-date">التاريخ: 01 يناير 2023</p>
+            </div>
+            
+            <table class="invoice-table">
+                <tr>
+                    <th>البند</th>
+                    <th>القيمة</th>
+                </tr>
+                <tr>
+                    <td>رقم الفاتورة</td>
+                    <td id="inv-number">GHSH-00001</td>
+                </tr>
+                <tr>
+                    <td>رقم الذبيحة</td>
+                    <td id="inv-animal">1</td>
+                </tr>
+                <tr>
+                    <td>رقم الاستيكر</td>
+                    <td id="inv-sticker">1</td>
+                </tr>
+                <tr>
+                    <td>نوع الذبيحة</td>
+                    <td id="inv-type">خروف</td>
+                </tr>
+                <tr>
+                    <td>نوع التقطيع</td>
+                    <td id="inv-cut">كامل</td>
+                </tr>
+                <tr>
+                    <td>العدد</td>
+                    <td id="inv-quantity">1</td>
+                </tr>
+                <tr>
+                    <td>السعر (درهم)</td>
+                    <td id="inv-price">250</td>
+                </tr>
+                <tr>
+                    <td>الإجمالي (درهم)</td>
+                    <td id="inv-total">250</td>
+                </tr>
+            </table>
+            
+            <div class="invoice-footer">
+                تمت طباعة الفاتورة بواسطة المستخدم: مسيب علي
+            </div>
+        </div>
+
+        <!-- نموذج الاستيكر (مخفي للطباعة) -->
+        <div id="sticker-template" class="sticker-container">
+            <div class="sticker-header">
+                <h2 id="sticker-location">مسلخ مدينة غياثي</h2>
+            </div>
+            
+            <div class="sticker-content">
+                <table>
+                    <tr>
+                        <th>نوع الذبيحة</th>
+                        <th>نوع التقطيع</th>
+                        <th>تاريخ الإنتاج</th>
+                        <th>تاريخ الانتهاء</th>
+                    </tr>
+                    <tr>
+                        <td id="sticker-type">خروف</td>
+                        <td id="sticker-cut">كامل</td>
+                        <td id="sticker-prod">01/01/2023</td>
+                        <td id="sticker-exp">15/01/2023</td>
+                    </tr>
+                </table>
+                
+                <p><strong>ملاحظة:</strong> في حالة وجود أي ملاحظة يرجى مراجعة المسلخ</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة تقرير المتعاملين -->
+    <div id="customer-report-screen" class="screen">
+        <div class="screen-header">
+            <h2><i class="fas fa-users"></i> تقرير المتعاملين</h2>
+            <button id="back-to-dashboard2" class="btn btn-secondary">
+                <i class="fas fa-home"></i> العودة
+            </button>
+        </div>
+
+        <div class="report-container">
+            <div class="date-filter">
+                <div class="form-group">
+                    <label for="report-start-date">من تاريخ</label>
+                    <input type="date" id="report-start-date">
+                </div>
+                <div class="form-group">
+                    <label for="report-end-date">إلى تاريخ</label>
+                    <input type="date" id="report-end-date">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button id="filter-report-btn" class="btn">تصفية التقرير</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>رقم التلفون</th>
+                            <th>اسم المتعامل</th>
+                            <th>رقم الفاتورة</th>
+                            <th>نوع الذبيحة</th>
+                            <th>نوع التقطيع</th>
+                            <th>العدد</th>
+                            <th>الإجمالي (درهم)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-report-body">
+                        <tr>
+                            <td>01/01/2023</td>
+                            <td>0551234567</td>
+                            <td>محمد أحمد</td>
+                            <td>GHSH-00001</td>
+                            <td>خروف</td>
+                            <td>كامل</td>
+                            <td>1</td>
+                            <td>250</td>
+                        </tr>
+                        <tr>
+                            <td>02/01/2023</td>
+                            <td>0509876543</td>
+                            <td>علي حسن</td>
+                            <td>ZAID-00002</td>
+                            <td>ماعز</td>
+                            <td>ثلاجة</td>
+                            <td>2</td>
+                            <td>600</td>
+                        </tr>
+                        <tr>
+                            <td>03/01/2023</td>
+                            <td>0561122334</td>
+                            <td>سالم عبدالله</td>
+                            <td>LIWA-00003</td>
+                            <td>جمل كبير</td>
+                            <td>عزيمة</td>
+                            <td>1</td>
+                            <td>1200</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <button id="export-customer-pdf" class="btn btn-warning">
+                    <i class="fas fa-file-pdf"></i> تصدير PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة التقرير المالي -->
+    <div id="financial-report-screen" class="screen">
+        <div class="screen-header">
+            <h2><i class="fas fa-chart-line"></i> التقرير المالي والإحصائي</h2>
+            <button id="back-to-dashboard3" class="btn btn-secondary">
+                <i class="fas fa-home"></i> العودة
+            </button>
+        </div>
+
+        <div class="report-container">
+            <div class="date-filter">
+                <div class="form-group">
+                    <label for="finance-start-date">من تاريخ</label>
+                    <input type="date" id="finance-start-date">
+                </div>
+                <div class="form-group">
+                    <label for="finance-end-date">إلى تاريخ</label>
+                    <input type="date" id="finance-end-date">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button id="filter-finance-btn" class="btn">تصفية التقرير</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>نوع الذبيحة</th>
+                            <th>نوع التقطيع</th>
+                            <th>العدد</th>
+                            <th>اجمالي المبلغ (درهم)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="finance-report-body">
+                        <tr>
+                            <td>خروف</td>
+                            <td>كامل</td>
+                            <td>15</td>
+                            <td>3,750</td>
+                        </tr>
+                        <tr>
+                            <td>خروف</td>
+                            <td>ثلاجة</td>
+                            <td>8</td>
+                            <td>2,000</td>
+                        </tr>
+                        <tr>
+                            <td>ماعز</td>
+                            <td>كامل</td>
+                            <td>12</td>
+                            <td>3,600</td>
+                        </tr>
+                        <tr>
+                            <td>عجل صغير</td>
+                            <td>عزيمة</td>
+                            <td>5</td>
+                            <td>2,500</td>
+                        </tr>
+                        <tr>
+                            <td>بقر كبير</td>
+                            <td>ثلاجة</td>
+                            <td>3</td>
+                            <td>1,800</td>
+                        </tr>
+                        <tr>
+                            <td>جمل كبير</td>
+                            <td>كامل</td>
+                            <td>2</td>
+                            <td>2,400</td>
+                        </tr>
+                        <tr class="summary-row">
+                            <td colspan="2">المجموع الكلي</td>
+                            <td>45</td>
+                            <td>16,050</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <button id="export-finance-pdf" class="btn btn-warning">
+                    <i class="fas fa-file-pdf"></i> تصدير PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة الإعدادات -->
+    <div id="settings-screen" class="screen">
+        <div class="screen-header">
+            <h2><i class="fas fa-cog"></i> إعدادات النظام</h2>
+            <button id="back-to-dashboard4" class="btn btn-secondary">
+                <i class="fas fa-home"></i> العودة
+            </button>
+        </div>
+
+        <div class="settings-grid">
+            <div class="settings-card">
+                <h3>إدارة المستخدمين</h3>
+                <div class="form-group">
+                    <label for="new-user-name">اسم المستخدم</label>
+                    <input type="text" id="new-user-name" placeholder="اسم المستخدم الجديد">
+                </div>
+                <div class="form-group">
+                    <label for="new-user-id">الرقم الوظيفي</label>
+                    <input type="text" id="new-user-id" placeholder="الرقم الوظيفي">
+                </div>
+                <div class="form-group">
+                    <label for="user-role">الدور</label>
+                    <select id="user-role">
+                        <option value="admin">مدير</option>
+                        <option value="user">مستخدم عادي</option>
+                    </select>
+                </div>
+                <button id="add-user-btn" class="btn">إضافة مستخدم</button>
+                
+                <h4 style="margin-top: 20px;">قائمة المستخدمين</h4>
+                <div class="user-list">
+                    <div class="list-item">
+                        <div>
+                            <strong>مسيب علي</strong><br>
+                            <small>70062 - مدير</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <strong>خالد محمد</strong><br>
+                            <small>70063 - مستخدم عادي</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3>إعدادات النظام</h3>
+                <div class="form-group">
+                    <label for="new-location">إضافة موقع جديد</label>
+                    <input type="text" id="new-location" placeholder="اسم الموقع">
+                </div>
+                <div class="form-group">
+                    <label for="invoice-prefix">بادئة الفاتورة</label>
+                    <input type="text" id="invoice-prefix" placeholder="مثل: GHSH">
+                </div>
+                <button id="add-location-btn" class="btn">إضافة موقع</button>
+                
+                <h4 style="margin-top: 20px;">المواقع الحالية</h4>
+                <div class="location-list">
+                    <div class="list-item">
+                        <div>
+                            <strong>مسلخ مدينة غياثي</strong><br>
+                            <small>بادئة الفاتورة: GHSH</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <strong>مسلخ مدينة زايد</strong><br>
+                            <small>بادئة الفاتورة: ZAID</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3>إعدادات الذبائح</h3>
+                <div class="form-group">
+                    <label for="new-animal">إضافة نوع ذبيحة</label>
+                    <input type="text" id="new-animal" placeholder="نوع الذبيحة">
+                </div>
+                <div class="form-group">
+                    <label for="animal-price">السعر (درهم)</label>
+                    <input type="number" id="animal-price" min="0" step="0.01" placeholder="السعر">
+                </div>
+                <button id="add-animal-type-btn" class="btn">إضافة نوع</button>
+                
+                <h4 style="margin-top: 20px;">أنواع الذبائح</h4>
+                <div class="animal-list">
+                    <div class="list-item">
+                        <div>
+                            <strong>خروف</strong><br>
+                            <small>السعر: 250 درهم</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <strong>ماعز</strong><br>
+                            <small>السعر: 300 درهم</small>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3>إعدادات التقطيع</h3>
+                <div class="form-group">
+                    <label for="new-cut">إضافة نوع تقطيع</label>
+                    <input type="text" id="new-cut" placeholder="نوع التقطيع">
+                </div>
+                <button id="add-cut-type-btn" class="btn">إضافة نوع</button>
+                
+                <h4 style="margin-top: 20px;">أنواع التقطيع</h4>
+                <div class="cut-list">
+                    <div class="list-item">
+                        <div>
+                            <strong>كامل</strong>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <strong>ثلاجة</strong>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                    <div class="list-item">
+                        <div>
+                            <strong>عزيمة</strong>
+                        </div>
+                        <div class="list-actions">
+                            <i class="fas fa-edit"></i>
+                            <i class="fas fa-trash"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-container">
+            <h3>تغيير صورة شاشة الترحيب</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <input type="file" id="welcome-image" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <button id="update-image-btn" class="btn">تحديث الصورة</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // بيانات التطبيق
+        const appData = {
+            currentUser: null,
+            transactions: [],
+            locations: [
+                { id: 'ghayathi', name: 'مسلخ مدينة غياثي', prefix: 'GHSH', nextInvoice: 1 },
+                { id: 'zaid', name: 'مسلخ مدينة زايد', prefix: 'ZAID', nextInvoice: 1 },
+                { id: 'liwa', name: 'مسلخ مدينة ليوا', prefix: 'LIWA', nextInvoice: 1 }
+            ],
+            animalTypes: [
+                { id: 'sheep', name: 'خروف', price: 250 },
+                { id: 'goat', name: 'ماعز', price: 300 },
+                { id: 'calf', name: 'عجل صغير', price: 500 },
+                { id: 'cow', name: 'بقر كبير', price: 600 },
+                { id: 'young-camel', name: 'حوار صغير', price: 800 },
+                { id: 'camel', name: 'جمل كبير', price: 1200 }
+            ],
+            cutTypes: [
+                { id: 'full', name: 'كامل' },
+                { id: 'fridge', name: 'ثلاجة' },
+                { id: 'party', name: 'عزيمة' }
+            ],
+            users: [
+                { id: '70062', name: 'مسيب علي', role: 'admin' },
+                { id: '70063', name: 'خالد محمد', role: 'user' }
+            ]
+        };
+
+        // تهيئة التطبيق
+        document.addEventListener('DOMContentLoaded', function() {
+            // تحديث التاريخ والوقت
+            updateDateTime();
+            setInterval(updateDateTime, 60000);
+            
+            // تعبئة أرقام الاستيكر والذبائح
+            populateNumbers();
+            
+            // شاشة الترحيب
+            setTimeout(function() {
+                document.getElementById('welcome-screen').classList.remove('active');
+                document.getElementById('login-screen').classList.add('active');
+            }, 2000);
+            
+            // تسجيل الدخول
+            document.getElementById('login-btn').addEventListener('click', login);
+            
+            // التنقل بين الشاشات
+            document.querySelectorAll('.dashboard-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const screenId = this.getAttribute('data-screen');
+                    showScreen(screenId);
+                });
+            });
+            
+            // الأزرار العامة
+            document.getElementById('back-to-dashboard').addEventListener('click', () => showScreen('dashboard-screen'));
+            document.getElementById('back-to-dashboard2').addEventListener('click', () => showScreen('dashboard-screen'));
+            document.getElementById('back-to-dashboard3').addEventListener('click', () => showScreen('dashboard-screen'));
+            document.getElementById('back-to-dashboard4').addEventListener('click', () => showScreen('dashboard-screen'));
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            
+            // شاشة إدخال البيانات
+            document.getElementById('quantity').addEventListener('input', calculateTotal);
+            document.getElementById('price').addEventListener('input', calculateTotal);
+            document.getElementById('animal-type').addEventListener('change', updatePrice);
+            document.getElementById('add-animal-btn').addEventListener('click', addAnimal);
+            document.getElementById('print-invoice-btn').addEventListener('click', printInvoice);
+            document.getElementById('print-sticker-btn').addEventListener('click', printSticker);
+            document.getElementById('customer-report-btn').addEventListener('click', () => showScreen('customer-report-screen'));
+            
+            // شاشة الإعدادات
+            document.getElementById('add-user-btn').addEventListener('click', addUser);
+            document.getElementById('add-location-btn').addEventListener('click', addLocation);
+            document.getElementById('add-animal-type-btn').addEventListener('click', addAnimalType);
+            document.getElementById('add-cut-type-btn').addEventListener('click', addCutType);
+            document.getElementById('update-image-btn').addEventListener('click', updateWelcomeImage);
+        });
+
+        // تحديث التاريخ والوقت
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            const dateStr = now.toLocaleDateString('ar-EG', options);
+            document.getElementById('current-date').textContent = dateStr;
+        }
+
+        // تعبئة أرقام الاستيكر والذبائح
+        function populateNumbers() {
+            const stickerSelect = document.getElementById('sticker-number');
+            const animalSelect = document.getElementById('animal-number');
+            
+            stickerSelect.innerHTML = '';
+            animalSelect.innerHTML = '';
+            
+            for (let i = 1; i <= 1000; i++) {
+                const stickerOption = document.createElement('option');
+                stickerOption.value = i;
+                stickerOption.textContent = i;
+                stickerSelect.appendChild(stickerOption);
+                
+                const animalOption = document.createElement('option');
+                animalOption.value = i;
+                animalOption.textContent = i;
+                animalSelect.appendChild(animalOption);
+            }
+        }
+
+        // تسجيل الدخول
+        function login() {
+            const employeeId = document.getElementById('employee-id').value;
+            const employeeName = document.getElementById('employee-name').value;
+            
+            if (employeeId === '70062' && employeeName === 'Musab Ali') {
+                appData.currentUser = { id: employeeId, name: employeeName, role: 'admin' };
+                showScreen('dashboard-screen');
+            } else {
+                alert('الرقم الوظيفي أو اسم المستخدم غير صحيح');
+            }
+        }
+
+        // تسجيل الخروج
+        function logout() {
+            appData.currentUser = null;
+            document.getElementById('dashboard-screen').classList.remove('active');
+            document.getElementById('login-screen').classList.add('active');
+            
+            // إعادة تعيين حقول تسجيل الدخول
+            document.getElementById('employee-id').value = '';
+            document.getElementById('employee-name').value = '';
+        }
+
+        // إظهار شاشة معينة
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // تحديث السعر بناءً على نوع الذبيحة
+        function updatePrice() {
+            const animalType = document.getElementById('animal-type').value;
+            const animal = appData.animalTypes.find(a => a.id === animalType);
+            
+            if (animal) {
+                document.getElementById('price').value = animal.price;
+                calculateTotal();
+            }
+        }
+
+        // حساب الإجمالي
+        function calculateTotal() {
+            const quantity = parseInt(document.getElementById('quantity').value) || 0;
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const total = quantity * price;
+            document.getElementById('total').value = total.toFixed(2);
+        }
+
+        // إضافة ذبيحة
+        function addAnimal() {
+            alert('تمت إضافة الذبيحة بنجاح');
+            // هنا سيتم إضافة الذبيحة إلى قاعدة البيانات
+            resetForm();
+        }
+
+        // إعادة تعيين النموذج
+        function resetForm() {
+            document.getElementById('phone').value = '';
+            document.getElementById('customer-name').value = '';
+            document.getElementById('quantity').value = '1';
+            document.getElementById('animal-type').selectedIndex = 0;
+            document.getElementById('cut-type').selectedIndex = 0;
+            document.querySelector('input[name="payment"][value="cash"]').checked = true;
+            document.querySelectorAll('input[name="extras"]').forEach(cb => cb.checked = false);
+            
+            updatePrice();
+        }
+
+        // طباعة الفاتورة
+        function printInvoice() {
+            // تعبئة بيانات الفاتورة
+            const locationSelect = document.getElementById('location');
+            const locationText = locationSelect.options[locationSelect.selectedIndex].text;
+            
+            const animalTypeSelect = document.getElementById('animal-type');
+            const animalTypeText = animalTypeSelect.options[animalTypeSelect.selectedIndex].text;
+            
+            const cutTypeSelect = document.getElementById('cut-type');
+            const cutTypeText = cutTypeSelect.options[cutTypeSelect.selectedIndex].text;
+            
+            document.getElementById('invoice-location').textContent = locationText;
+            document.getElementById('inv-number').textContent = document.getElementById('invoice-number').value;
+            document.getElementById('inv-animal').textContent = document.getElementById('animal-number').value;
+            document.getElementById('inv-sticker').textContent = document.getElementById('sticker-number').value;
+            document.getElementById('inv-type').textContent = animalTypeText;
+            document.getElementById('inv-cut').textContent = cutTypeText;
+            document.getElementById('inv-quantity').textContent = document.getElementById('quantity').value;
+            document.getElementById('inv-price').textContent = document.getElementById('price').value;
+            document.getElementById('inv-total').textContent = document.getElementById('total').value;
+            
+            // إظهار الفاتورة
+            const invoice = document.getElementById('invoice-template');
+            invoice.style.display = 'block';
+            
+            // طباعة الفاتورة (في تطبيق حقيقي سيتم استخدام مكتبة jsPDF)
+            alert('سيتم فتح نافذة الطباعة في النسخة الكاملة');
+            
+            // إخفاء الفاتورة بعد الطباعة
+            setTimeout(() => {
+                invoice.style.display = 'none';
+            }, 3000);
+        }
+
+        // طباعة الاستيكر
+        function printSticker() {
+            // تعبئة بيانات الاستيكر
+            const locationSelect = document.getElementById('location');
+            const locationText = locationSelect.options[locationSelect.selectedIndex].text;
+            
+            const animalTypeSelect = document.getElementById('animal-type');
+            const animalTypeText = animalTypeSelect.options[animalTypeSelect.selectedIndex].text;
+            
+            const cutTypeSelect = document.getElementById('cut-type');
+            const cutTypeText = cutTypeSelect.options[cutTypeSelect.selectedIndex].text;
+            
+            const today = new Date();
+            const productionDate = formatDate(today);
+            
+            // حساب تاريخ الانتهاء (14 يوم للخروف والماعز، 21 يوم للباقي)
+            const expirationDate = new Date(today);
+            if (animalTypeSelect.value === 'sheep' || animalTypeSelect.value === 'goat') {
+                expirationDate.setDate(today.getDate() + 14);
+            } else {
+                expirationDate.setDate(today.getDate() + 21);
+            }
+            
+            document.getElementById('sticker-location').textContent = locationText;
+            document.getElementById('sticker-type').textContent = animalTypeText;
+            document.getElementById('sticker-cut').textContent = cutTypeText;
+            document.getElementById('sticker-prod').textContent = productionDate;
+            document.getElementById('sticker-exp').textContent = formatDate(expirationDate);
+            
+            // إظهار الاستيكر
+            const sticker = document.getElementById('sticker-template');
+            sticker.style.display = 'block';
+            
+            // طباعة الاستيكر (في تطبيق حقيقي سيتم استخدام مكتبة jsPDF)
+            alert('سيتم فتح نافذة الطباعة في النسخة الكاملة');
+            
+            // إخفاء الاستيكر بعد الطباعة
+            setTimeout(() => {
+                sticker.style.display = 'none';
+            }, 3000);
+        }
+
+        // تنسيق التاريخ
+        function formatDate(date) {
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // إضافة مستخدم جديد
+        function addUser() {
+            const name = document.getElementById('new-user-name').value;
+            const id = document.getElementById('new-user-id').value;
+            const role = document.getElementById('user-role').value;
+            
+            if (name && id) {
+                appData.users.push({ id, name, role });
+                alert(`تم إضافة المستخدم ${name} بنجاح`);
+                document.getElementById('new-user-name').value = '';
+                document.getElementById('new-user-id').value = '';
+            } else {
+                alert('يرجى إدخال اسم المستخدم والرقم الوظيفي');
+            }
+        }
+
+        // إضافة موقع جديد
+        function addLocation() {
+            const name = document.getElementById('new-location').value;
+            const prefix = document.getElementById('invoice-prefix').value;
+            
+            if (name && prefix) {
+                appData.locations.push({ 
+                    id: name.replace(/\s+/g, '-').toLowerCase(), 
+                    name, 
+                    prefix, 
+                    nextInvoice: 1 
+                });
+                alert(`تم إضافة الموقع ${name} بنجاح`);
+                document.getElementById('new-location').value = '';
+                document.getElementById('invoice-prefix').value = '';
+            } else {
+                alert('يرجى إدخال اسم الموقع وبادئة الفاتورة');
+            }
+        }
+
+        // إضافة نوع ذبيحة جديد
+        function addAnimalType() {
+            const name = document.getElementById('new-animal').value;
+            const price = document.getElementById('animal-price').value;
+            
+            if (name && price) {
+                appData.animalTypes.push({ 
+                    id: name.replace(/\s+/g, '-').toLowerCase(), 
+                    name, 
+                    price: parseFloat(price) 
+                });
+                alert(`تم إضافة نوع الذبيحة ${name} بنجاح`);
+                document.getElementById('new-animal').value = '';
+                document.getElementById('animal-price').value = '';
+            } else {
+                alert('يرجى إدخال اسم الذبيحة والسعر');
+            }
+        }
+
+        // إضافة نوع تقطيع جديد
+        function addCutType() {
+            const name = document.getElementById('new-cut').value;
+            
+            if (name) {
+                appData.cutTypes.push({ 
+                    id: name.replace(/\s+/g, '-').toLowerCase(), 
+                    name 
+                });
+                alert(`تم إضافة نوع التقطيع ${name} بنجاح`);
+                document.getElementById('new-cut').value = '';
+            } else {
+                alert('يرجى إدخال اسم نوع التقطيع');
+            }
+        }
+
+        // تحديث صورة شاشة الترحيب
+        function updateWelcomeImage() {
+            const fileInput = document.getElementById('welcome-image');
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    document.querySelector('.welcome-content img').src = e.target.result;
+                    alert('تم تحديث صورة شاشة الترحيب بنجاح');
+                };
+                
+                reader.readAsDataURL(file);
+            } else {
+                alert('يرجى اختيار صورة جديدة');
+            }
+        }
+    </script>
+</body>
+</html>
